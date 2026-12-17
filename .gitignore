@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+db.sqlite
+*.sqlite
+.idea/
+.vscode/
+.DS_Store
+
+# звіти покриття (генеруються командою pytest --cov)
+.coverage
+htmlcov/
+
+# Docker: секрети і локальні дані
+.env
+data/
+backups/
+
+# кеш лінтера Ruff
+.ruff_cache/
