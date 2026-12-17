@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Демо API{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">REST API + fetch()</p>
+        <h1>Демонстрація роботи API</h1>
+        <p class="lead">Каталог настільних ігор завантажується з <code>/api/products</code>. Додавайте, редагуйте й видаляйте товари — сторінка не перезавантажується.</p>
+    </div>
+    <p id="apiStatus" class="api-status" data-state="checking" role="status">
+        <span class="dot" aria-hidden="true"></span><span class="api-status-text">Перевіряю з'єднання…</span>
+    </p>
+</section>
+
+<!-- Повідомлення про успіх / помилку (спливають у правому верхньому куті) -->
+<div id="message" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+<section class="stats" aria-label="Статистика каталогу">
+    <div class="stat"><span class="stat-value" id="statTotal">—</span><span class="stat-label">ігор у каталозі</span></div>
+    <div class="stat"><span class="stat-value" id="statInStock">—</span><span class="stat-label">у наявності</span></div>
+    <div class="stat"><span class="stat-value" id="statAvg">—</span><span class="stat-label">середня ціна</span></div>
+    <div class="stat"><span class="stat-value" id="statRating">—</span><span class="stat-label">середня оцінка</span></div>
+</section>
+
+<details class="card chart-card">
+    <summary>📊 Ігри за категоріями</summary>
+    <ul id="categoryChart" class="bar-chart" aria-label="Кількість ігор у кожній категорії"></ul>
+</details>
+
+<div class="demo-layout">
+    <!-- ФОРМА: додавання і редагування -->
+    <section class="card form-card" aria-labelledby="formTitle">
+        <h2 id="formTitle">Додати гру</h2>
+        <form id="addForm" novalidate>
+            <input type="hidden" id="productId">
+
+            <div class="field">
+                <label for="name">Назва <span class="req" aria-hidden="true">*</span></label>
+                <input id="name" name="name" type="text" autocomplete="off" required
+                       placeholder="Наприклад, Каркасон" aria-describedby="name-error">
+                <p class="field-error" id="name-error"></p>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="price">Ціна, грн <span class="req" aria-hidden="true">*</span></label>
+                    <input id="price" name="price" type="number" inputmode="decimal" step="0.01" min="0"
+                           required placeholder="990" aria-describedby="price-error">
+                    <p class="field-error" id="price-error"></p>
+                </div>
+                <div class="field">
+                    <label for="players">Гравців</label>
+                    <input id="players" name="players" type="text" placeholder="2–4" aria-describedby="players-error">
+                    <p class="field-error" id="players-error"></p>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="category">Категорія <span class="req" aria-hidden="true">*</span></label>
+                <select id="category" name="category" required aria-describedby="category-error">
+                    <option value="">— оберіть категорію —</option>
+                </select>
+                <p class="field-error" id="category-error"></p>
+            </div>
+
+            <div class="field">
+                <label for="description">Опис</label>
+                <textarea id="description" name="description" rows="3"
+                          placeholder="Коротко про гру" aria-describedby="description-error description-counter"></textarea>
+                <div class="field-meta">
+                    <p class="field-error" id="description-error"></p>
+                    <span class="counter" id="description-counter">0 / 500</span>
+                </div>
+            </div>
+
+            <label class="checkbox">
+                <input id="in_stock" name="in_stock" type="checkbox" checked>
+                <span>Є в наявності</span>
+            </label>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitBtn">Додати</button>
+                <button type="button" class="btn btn-ghost" id="cancelEditBtn" hidden>Скасувати</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- СПИСОК -->
+    <section class="list-section" aria-labelledby="listTitle">
+        <div class="toolbar">
+            <h2 id="listTitle" class="visually-hidden">Каталог</h2>
+            <label class="visually-hidden" for="searchInput">Пошук</label>
+            <input id="searchInput" type="search" placeholder="🔍 Пошук гри…" title="Пошук за назвою або описом" autocomplete="off">
+
+            <label class="visually-hidden" for="categoryFilter">Категорія</label>
+            <select id="categoryFilter"><option value="">Усі категорії</option></select>
+
+            <label class="visually-hidden" for="sortSelect">Сортування</label>
+            <select id="sortSelect"></select>
+
+            <button type="button" class="btn btn-ghost" id="refreshBtn" title="Завантажити список ще раз">↻ Оновити</button>
+        </div>
+
+        <div class="filters" role="group" aria-label="Додаткові фільтри">
+            <label class="price-filter">Ціна від
+                <input id="minPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+            </label>
+            <label class="price-filter">до
+                <input id="maxPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="∞">
+            </label>
+            <label class="checkbox compact">
+                <input id="inStockOnly" type="checkbox"><span>Лише в наявності</span>
+            </label>
+            <button type="button" class="btn btn-small btn-ghost" id="favoritesOnly" aria-pressed="false">♥ Обране (0)</button>
+            <button type="button" class="btn btn-small btn-ghost" id="resetFilters">✕ Скинути</button>
+            <span class="export" aria-label="Вивантажити список">
+                ⬇ <a id="exportCsv" href="/api/products/export?format=csv" download>CSV (Excel)</a>
+                · <a id="exportJson" href="/api/products/export?format=json" download>JSON</a>
+            </span>
+        </div>
+
+        <p id="resultInfo" class="result-info" aria-live="polite"></p>
+        <div id="loading" class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Завантаження…</div>
+        <div id="dataList" class="product-grid"></div>
+        <button type="button" class="btn btn-ghost load-more" id="loadMoreBtn" hidden>Показати ще</button>
+    </section>
+</div>
+
+<!-- Підтвердження видалення -->
+<dialog id="confirmDialog" class="dialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+        <h2 id="confirmTitle">Видалити гру?</h2>
+        <p id="confirmText"></p>
+        <div class="form-actions">
+            <button value="cancel" class="btn btn-ghost">Скасувати</button>
+            <button value="confirm" class="btn btn-danger" id="confirmYes">Видалити</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Відгуки про товар: список і форма оцінки -->
+<dialog id="reviewsDialog" class="dialog reviews-dialog" aria-labelledby="reviewsTitle">
+    <div class="dialog-head">
+        <h2 id="reviewsTitle">Відгуки</h2>
+        <button type="button" class="btn btn-small btn-ghost" id="reviewsClose" aria-label="Закрити відгуки">✕</button>
+    </div>
+    <p id="reviewsSummary" class="reviews-summary"></p>
+    <ul id="reviewsList" class="reviews-list" aria-live="polite"></ul>
+
+    <form id="reviewForm" novalidate>
+        <h3>Ваш відгук</h3>
+        <div class="field">
+            <label for="author">Ім'я <span class="req" aria-hidden="true">*</span></label>
+            <input id="author" name="author" type="text" autocomplete="nickname" aria-describedby="author-error">
+            <p class="field-error" id="author-error"></p>
+        </div>
+        <fieldset class="star-input" aria-describedby="rating-error">
+            <legend>Оцінка <span class="req" aria-hidden="true">*</span></legend>
+            {% for value in range(5, 0, -1) %}
+            <input type="radio" id="star{{ value }}" name="rating" value="{{ value }}">
+            <label for="star{{ value }}" title="{{ value }} з 5"><span class="visually-hidden">{{ value }} з 5</span>★</label>
+            {% endfor %}
+        </fieldset>
+        <p class="field-error" id="rating-error"></p>
+        <div class="field">
+            <label for="text">Коментар</label>
+            <textarea id="text" name="text" rows="3" placeholder="Що сподобалось або ні?" aria-describedby="text-error"></textarea>
+            <p class="field-error" id="text-error"></p>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="reviewSubmit">Надіслати відгук</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Скрипт підключено наприкінці: на момент виконання всі елементи вже є на сторінці -->
+<script type="module" src="{{ url_for('static', filename='js/api-demo.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Про проєкт{% endblock %}
+{% block content %}
+<section class="prose">
+    <h1>Про проєкт</h1>
+    <p>
+        «Кубик» — фінальний проєкт курсу «Основи програмної інженерії» (лабораторна робота 09).
+        Він об'єднує все, що зроблено в лабораторних 05–08: REST API на Flask і SQLite,
+        клієнтську частину на JavaScript без фреймворків, автоматичні тести (pytest, Playwright)
+        і контейнеризацію (Docker, Docker Compose, nginx).
+    </p>
+
+    <h2>Що нового у фінальній версії</h2>
+    <ul>
+        <li>фільтри за ціною й наявністю, пошук і сортування за українським алфавітом (Є, І, Ї, Ґ на своїх місцях);</li>
+        <li>посторінкове завантаження («Показати ще»), заголовок <code>X-Total-Count</code>, ETag і відповідь 304;</li>
+        <li>відгуки з оцінкою 1–5, середня оцінка товару, сортування «Найкраще оцінені»;</li>
+        <li>обране (зберігається в браузері), копіювання товару, діаграма категорій;</li>
+        <li>вивантаження каталогу в CSV для Excel і в JSON;</li>
+        <li>заголовки безпеки (CSP, X-Frame-Options, nosniff), демо-дані для хостингу (<code>SEED_DEMO=1</code>).</li>
+    </ul>
+
+    <h2>Ендпоінти API</h2>
+    <table class="table">
+        <thead><tr><th>Метод</th><th>Адреса</th><th>Призначення</th></tr></thead>
+        <tbody>
+            <tr><td>GET</td><td><code>/health</code>, <code>/api/health</code></td><td>перевірка роботи сервера і бази</td></tr>
+            <tr><td>GET</td><td><code>/api/meta</code></td><td>категорії, сортування, обмеження полів</td></tr>
+            <tr><td>GET</td><td><code>/api/stats</code></td><td>статистика каталогу і відгуків</td></tr>
+            <tr><td>GET</td><td><code>/api/products</code></td><td>список: пошук, фільтри, сортування, сторінки</td></tr>
+            <tr><td>GET</td><td><code>/api/products/export</code></td><td>вивантаження CSV або JSON</td></tr>
+            <tr><td>GET</td><td><code>/api/products/&lt;id&gt;</code></td><td>один товар</td></tr>
+            <tr><td>POST</td><td><code>/api/products</code></td><td>створення товару</td></tr>
+            <tr><td>PUT</td><td><code>/api/products/&lt;id&gt;</code></td><td>оновлення товару</td></tr>
+            <tr><td>DELETE</td><td><code>/api/products/&lt;id&gt;</code></td><td>видалення товару з відгуками</td></tr>
+            <tr><td>GET</td><td><code>/api/products/&lt;id&gt;/reviews</code></td><td>відгуки товару</td></tr>
+            <tr><td>POST</td><td><code>/api/products/&lt;id&gt;/reviews</code></td><td>новий відгук з оцінкою</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Склад команди</h2>
+    <p>Роботу виконано одноосібно: Пламетюк Ілля, група ІПЗ-22 — аналіз, серверна і клієнтська частини,
+        тестування, контейнеризація, документація і презентація.</p>
+</section>
+{% endblock %}
