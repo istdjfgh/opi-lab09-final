@@ -1,0 +1,51 @@
+# Тести застосунку + перевірка контейнерного середовища на чистій машині (ubuntu-latest).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Встановлення залежностей
+        run: pip install -r requirements-dev.txt
+
+      - name: Лінтер (Ruff, налаштування в ruff.toml)
+        run: ruff check . --output-format=github
+
+      - name: Unit та integration тести з покриттям
+        run: pytest -v --cov --cov-report=term-missing
+
+      - name: Браузер для E2E
+        run: python -m playwright install --with-deps chromium
+
+      - name: E2E тести (Playwright)
+        run: pytest -v -m e2e
+
+  docker:
+    needs: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Версії Docker
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Повна перевірка контейнерів (scripts/docker_smoke.sh)
+        run: bash scripts/docker_smoke.sh
+
+      - name: Логи при помилці
+        if: failure()
+        run: docker compose logs --tail 100
