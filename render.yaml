@@ -1,0 +1,25 @@
+# Render Blueprint: New -> Blueprint -> вибрати цей репозиторій (див. docs/DEPLOY.md).
+# Образ збирається з того самого Dockerfile, що й у лабораторній 08.
+services:
+  - type: web
+    name: kubyk
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true          # Render сам згенерує випадковий ключ
+      - key: PORT
+        value: "5000"                # gunicorn.conf.py слухає PORT
+      - key: SEED_DEMO
+        value: "1"                   # файлова система Render тимчасова: порожня база -> демо-каталог
+      - key: PROXY_FIX
+        value: "1"                   # Render стоїть проксі перед застосунком
+      - key: GUNICORN_WORKERS
+        value: "1"                   # безкоштовний план: 512 МБ пам'яті
+      - key: GUNICORN_THREADS
+        value: "8"
+      - key: LOG_LEVEL
+        value: INFO

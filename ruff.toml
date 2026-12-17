@@ -1,0 +1,13 @@
+# Налаштування лінтера Ruff:  ruff check .
+line-length = 120
+target-version = "py313"
+extend-exclude = ["htmlcov"]
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "I"]
+
+[lint.isort]
+known-first-party = [
+    "app", "models", "routes", "validation", "stats", "text_utils", "rate_limit", "seed_data",
+    "factories", "live_server", "backup_db",
+]
