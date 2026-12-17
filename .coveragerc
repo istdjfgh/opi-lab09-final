@@ -1,0 +1,21 @@
+[run]
+source = .
+branch = True
+omit =
+    tests/*
+    scripts/make_*
+    gunicorn.conf.py
+    pythonanywhere_wsgi.py
+    .venv/*
+
+[report]
+show_missing = True
+skip_covered = False
+fail_under = 80
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+
+[html]
+directory = htmlcov
+title = Покриття тестами — каталог настільних ігор
